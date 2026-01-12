@@ -20,7 +20,7 @@ async def startup():
         Cria canal global quando iniciado.
     '''
     await redis_client.sadd("rooms", "global")
-    asyncio.create_task(manager.start_redis())
+    asyncio.create_task(manager.start_pub_sub())
 
 
 @app.websocket("/ws/global")
