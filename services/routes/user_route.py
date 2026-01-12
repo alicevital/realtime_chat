@@ -2,6 +2,7 @@ from services.schemas.user_schema import UserLogin, UserRequest
 from services.utils.database import redis_client
 from fastapi import APIRouter, HTTPException
 from services.utils.password import hash_password
+import logging 
 
 
 router = APIRouter()
@@ -29,14 +30,15 @@ async def create_user(user: UserRequest):
             "is_admin": is_admin
         }
     )
+    logging.info(f"User criado e armazenado no redis {user.name}")
 
-    return {"message": "Usupario criado com sucesso",
+    return {"message": "Usuario criado com sucesso",
             "name": user.name,
             "is_admin": is_admin}
 
 
 @router.get("/user/consult")
-async def get_user_by_name(username: str):
+async def get_user_by_name(name: str):
     '''
         Função que busca usuário por nome;
         chave recebe username como parametro;
@@ -44,12 +46,14 @@ async def get_user_by_name(username: str):
         user_data recebe os dados do user a partir do comando hgetall do redis;
         retorna dados do usuário.
     '''
-    user_key = f"user:{username}"
+    user_key = f"user:{name}"
 
     if not await redis_client.exists(user_key):
         raise HTTPException(status_code=404, detail="Não existe esse usuário")
 
     user_data = await redis_client.hgetall(user_key)
+
+    logging.info(f"User {name} encontrado!")
 
     return {
         "name": user_data.get("name"),
@@ -57,7 +61,7 @@ async def get_user_by_name(username: str):
     }
 
 
-@router.post("/user/login")
+@router.post("/user/login", response_model=UserRequest)
 async def login(user: UserLogin):
     '''
         Função de login de usuário;
@@ -81,9 +85,14 @@ async def login(user: UserLogin):
         )
     
     await redis_client.sadd("logged_users", user.username)
+    logging.info(f"User {user.username} logado com sucesso!")
 
     return {
         "message": "Login realizado com sucesso!",
         "name": user_data["name"],
         "is_admin": user_data["is_admin"]
     }
+'''
+except Exception as e:
+    logging.error(f"Ocorreu um erro no update {e}")
+'''

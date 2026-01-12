@@ -1,7 +1,7 @@
 '''
 Docstring for services.schemas(Schemas para futura integração com banco MongoDB)
 '''
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 class UserRequest(BaseModel):
     username: str

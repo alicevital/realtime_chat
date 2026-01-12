@@ -20,6 +20,7 @@ class WebSocketManager:
         '''
         await websocket.accept()
         client_id = str(uuid.uuid4())
+        logging.info(f"Id do client criado {client_id}")
 
         if channel not in self.active_connections:
             self.active_connections[channel] = {}
@@ -36,7 +37,7 @@ class WebSocketManager:
             retorna mensagem de sucesso.
         '''
         self.active_connections.get(channel, {}).pop(client_id, None)
-        print(f"client {client_id} desconectado")
+        logging.info(f"Client desconectado {client_id}")
 
 
     async def send(self, message: str, websocket: WebSocket):
@@ -45,6 +46,7 @@ class WebSocketManager:
             Envia mensagem via websocket.
         '''
         await websocket.send_text(message)
+        logging.info(f"Mensagem enviada: {message}")
 
 
     async def broadcast(self, message: str, channel: str):
@@ -54,6 +56,7 @@ class WebSocketManager:
         ''' 
         for active in self.active_connections.get(channel, {}).values():
             await active.send_text(message)
+            logging.info(f"mensagem emviada {message}")
     
 
     async def start_pub_sub(self):
@@ -71,6 +74,8 @@ class WebSocketManager:
                 channel = message["channel"].decode()
                 data = message["data"].decode()
                 await self.broadcast(data, channel)
+                logging.info(f"Ouvinte inscrito: {pubsub}")
+                logging.info(f"Mensagem publicada {message}")
 
 
     async def save_message(self, channel: str, message: str):
@@ -81,6 +86,7 @@ class WebSocketManager:
         '''
         key = f"chat:messages:{channel}"
         await redis_client.rpush(key, message)
+        logging.info(f"Mensagem salva {message}")
 
 
     async def publish(self, message: str, channel: str):
@@ -91,7 +97,10 @@ class WebSocketManager:
             redis recebe tudo que foi publicado.
         '''
         await self.save_message(message, channel)
+        logging.info(f"Mensagem SALVA {message}")
         await self.broadcast(message, channel)
+        logging.info(f"Mensagem enviada a broadcast {message} e canal {channel}")
         await redis_client.publish(message, channel)
+        logging.info(f"Mensagem publicada em FILA {message} e canal {channel}")
 
 manager = WebSocketManager()
